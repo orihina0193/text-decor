@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ゲーム文字装飾ツール</title>
+<style>
+  :root{--bg:#1d1f24;--card:#2a2d34;--line:#3b3f48;--text:#eceef2;--sub:#9aa1ad;--accent:#ff8a3d}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Hiragino Sans",sans-serif;padding:14px;max-width:640px;margin:0 auto}
+  h1{font-size:18px;margin:4px 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+  .label{font-size:12px;color:var(--sub);margin-bottom:6px}
+  .label.sec{margin-top:12px}
+  textarea{width:100%;min-height:96px;background:#16181c;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px;resize:vertical}
+  .row{display:flex;flex-wrap:wrap;gap:8px}
+  button{background:#3a3e48;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px;flex:1 1 calc(33% - 8px);min-width:90px}
+  button:active{transform:scale(.97)}
+  button.main{background:var(--accent);color:#1b1b1b;border-color:var(--accent);font-weight:700}
+  button.ghost{flex:0 1 auto;background:transparent}
+  button.pal{flex:1 1 calc(50% - 8px);height:44px;padding:0 8px;border:2px solid transparent;color:#111;font-weight:700;text-shadow:0 0 4px #ffffffcc,0 0 2px #ffffff99}
+  button.pal.sel{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+  .opts{display:flex;gap:16px;margin:12px 0 4px;font-size:14px}
+  .opts label{display:flex;align-items:center;gap:6px}
+  .opts input{width:18px;height:18px}
+  .preview{background:#3a3d44;border-radius:8px;padding:14px;font-size:20px;line-height:1.6;min-height:56px;word-break:break-all}
+  .hint{font-size:12px;color:var(--sub);margin-top:8px;line-height:1.5}
+  .colorrow{display:flex;align-items:center;gap:8px}
+  input[type=color]{width:48px;height:44px;border:none;background:none;padding:0}
+  .count{font-size:12px;color:var(--sub);text-align:right;margin-top:6px}
+  .sticky{position:sticky;top:6px;z-index:10;box-shadow:0 6px 14px #000a;padding:8px 10px}
+  .sticky .preview{font-size:18px;padding:8px 10px;min-height:40px;max-height:22vh;overflow:auto}
+  .stickyhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .stickyhead .label{margin:0}
+  button.mini{flex:0 0 auto;min-width:0;padding:6px 12px;font-size:13px;background:var(--accent);color:#1b1b1b;border-color:var(--accent);font-weight:700}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+  #toast.show{opacity:1}
+</style>
+</head>
+<body>
+<h1>ゲーム文字装飾ツール</h1>
+
+<div class="card sticky">
+  <div class="stickyhead">
+    <span class="label">プレビュー（ゲーム内の見た目に近いもの）</span>
+    <button class="mini" id="copy2">📋 コピー</button>
+  </div>
+  <div class="preview" id="preview"></div>
+</div>
+
+<div class="card">
+  <div class="label">① 文字を入力（装飾したい部分を選択。未選択なら全体）</div>
+  <textarea id="src" placeholder="ここに文字を入力" spellcheck="false"></textarea>
+  <div class="count" id="count"></div>
+</div>
+
+<div class="card">
+  <div class="label">② 形を選ぶ（下線・取り消し線・上付き・下付き）</div>
+  <div class="row">
+    <button data-wrap="U">下線</button>
+    <button data-wrap="S">取り消し線</button>
+    <button id="waveBtn">〰 波打たせる</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button data-wrap="SUP">SUP（上付き）</button>
+    <button data-wrap="SUB">SUB（下付き）</button>
+    <button id="exitBtn">→ タグの後ろに移動</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button id="smallcapsBtn">小さい大文字（ɴᴀᴍᴇ）</button>
+    <button id="superBtn">上付き文字（ᴵ ᴸᵒᵛᵉ）</button>
+  </div>
+  <div class="hint" style="margin-top:6px">形は、文字を選んで押すと、その部分に付くよ。何も選ばずに押すと、カーソルの位置に入力枠ができて、枠の中に文字を打てます。打ち終わったら「タグの後ろに移動」を押すと、続きを普通に入力できるよ。</div>
+</div>
+
+<div class="card">
+  <div class="label">③ 色を選んで塗る</div>
+  <div class="label">レインボー系（色が順番に繰り返す）</div>
+  <div class="row" id="palCycle"></div>
+  <div class="label sec">グラデ系（文字全体でなめらかに変化）</div>
+  <div class="row" id="palSmooth"></div>
+  <div class="opts">
+    <label><input type="checkbox" id="pingpong">往復（行って戻る）</label>
+    <label><input type="checkbox" id="reverse">逆向き</label>
+  </div>
+  <div class="opts" style="margin-top:4px">
+    <label><input type="checkbox" id="shortForm">短い色コードで出す（文字数節約。弾かれるかも）</label>
+  </div>
+  <button class="main" id="paintBtn" style="width:100%;margin-top:8px">🎨 この色で塗る</button>
+
+  <div class="label sec">好きな1色で塗る</div>
+  <div class="colorrow">
+    <input type="color" id="col" value="#ff4040">
+    <button id="colBtn" style="flex:1">この色にする</button>
+  </div>
+
+  <div class="row" style="margin-top:12px">
+    <button class="ghost" id="undo">↩ 戻す</button>
+    <button class="ghost" id="strip">装飾を全部消す</button>
+  </div>
+</div>
+
+<div class="card">
+  <button class="main" id="copy" style="width:100%">📋 コピーする</button>
+  <div class="hint">コピーした文字をゲームに貼り付けてね。上の入力欄の中身がそのままコピーされます。色は1文字ごとに色コードが入るので、文字数が増えます。形（下線・波など）と色は組み合わせできます。</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ---- パレット ----
+// cycle  : 色を順番に繰り返す / smooth : 色の間をなめらかにつなぐ
+const PALETTES=[
+  {id:'readable',name:'見やすいレインボー',type:'cycle',colors:['ff3b3b','ff4fa3','ff55ff','b36bff','6f8cff','4da6ff','4df0ff','4dffa8','4dff4d','b0ff3d','ffee33','ffa233']},
+  {id:'rainbow',name:'レインボー（原色）',type:'cycle',colors:['ff0000','ff007f','ff00ff','7f00ff','0000ff','007fff','00ffff','00ff7f','00ff00','7fff00','ffff00','ff7f00']},
+  {id:'bright',name:'明るめレインボー',type:'cycle',colors:['ff6b6b','ffa94d','ffe066','a9e34b','51cf66','38d9a9','66d9e8','74c0fc','91a7ff','b197fc','e599f7','faa2c1']},
+  {id:'deep',name:'濃いめレインボー',type:'cycle',colors:['e02020','f06a00','e6b800','4fae1f','1fb36b','12a8a8','2a8be8','4a5ff0','8a4fe8','c03fd8','e0309a','e03a6a']},
+  {id:'pastel',name:'パステル',type:'cycle',colors:['ffb3cf','ffd1b3','fff0b3','e8ffb3','b3fff0','b3e6ff','b3ccff','cab3ff']},
+
+  {id:'red',name:'赤系',type:'smooth',colors:['d11a1a','ff2a2a','ffb3b3']},
+  {id:'orange',name:'オレンジ系',type:'smooth',colors:['e06a10','ff8c1a','ffd9b3']},
+  {id:'yellow',name:'黄色系',type:'smooth',colors:['d4a900','ffd700','fff6b3']},
+  {id:'green',name:'緑系',type:'smooth',colors:['1fa83a','2ecc40','c2f5c8']},
+  {id:'aqua',name:'水色系',type:'smooth',colors:['0fa3c0','19c8e6','c4f4ff']},
+  {id:'blue',name:'青系',type:'smooth',colors:['3a6bff','6a92ff','bcd3ff']},
+  {id:'purple',name:'紫系',type:'smooth',colors:['7a3fe0','a55cf0','dcbcff']},
+  {id:'pink',name:'ピンク系',type:'smooth',colors:['e0287f','ff4fa0','ffc7e2']},
+  {id:'mono',name:'白→グレー',type:'smooth',colors:['ffffff','9a9a9a']},
+  {id:'sunset',name:'夕焼け',type:'smooth',colors:['8a55d0','ff3d68','ff9a3d','ffe066']},
+  {id:'sea',name:'海',type:'smooth',colors:['4a6bff','00c8ff','00ffa0']},
+  {id:'fire',name:'炎',type:'smooth',colors:['e03000','ff4500','ffb000','fff2a0']},
+  {id:'sakura',name:'桜',type:'smooth',colors:['ff8fbf','ffd6e8','ffffff']}
+];
+
+const TOKEN_RE=/\[\/?(?:U|S|SUB|SUP)\]|\[(?:[0-9a-f]\[\[#C0\]-\][0-9a-f]{7}|[0-9a-f]{8})\]/gi;
+const COLOR_RE=/\[(?:[0-9a-f]\[\[#C0\]-\][0-9a-f]{7}|[0-9a-f]{8})\]/gi;
+
+const src=document.getElementById('src');
+const preview=document.getElementById('preview');
+const countEl=document.getElementById('count');
+let history=[];
+let curPal='readable';
+
+function colorTag(hex6){
+  const c=hex6.replace('#','').toLowerCase()+'ff'; // RGBA（不透明）
+  const short=document.getElementById('shortForm').checked;
+  // 通常：1文字目のあとに [[#C0]-] を挟む形（実際に使えると確認できた形）
+  return short?'['+c+']':'['+c[0]+'[[#C0]-]'+c.slice(1)+']';
+}
+
+function tokenize(str){
+  const out=[];let last=0,m;
+  TOKEN_RE.lastIndex=0;
+  const pushChars=t=>{for(const ch of Array.from(t))out.push({type:'ch',raw:ch});};
+  while((m=TOKEN_RE.exec(str))){
+    if(m.index>last)pushChars(str.slice(last,m.index));
+    const raw=m[0];
+    if(/^\[\/?(U|S|SUB|SUP)\]$/i.test(raw)){
+      out.push({type:'tag',raw,name:raw.replace(/[\[\]\/]/g,'').toUpperCase(),close:raw[1]==='/'});
+    }else{
+      const body=raw.includes('-]')?raw[1]+raw.slice(raw.indexOf('-]')+2,-1):raw.slice(1,-1);
+      out.push({type:'color',raw,hex:body.slice(0,6)});
+    }
+    last=m.index+raw.length;
+  }
+  if(last<str.length)pushChars(str.slice(last));
+  return out;
+}
+
+// ---- 色の計算 ----
+function rgb(h){return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16));}
+function toHex(a){return a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
+function lerpStops(stops,t){
+  if(stops.length===1)return stops[0];
+  const x=t*(stops.length-1);
+  const i=Math.min(Math.floor(x),stops.length-2);
+  const f=x-i,a=rgb(stops[i]),b=rgb(stops[i+1]);
+  return toHex(a.map((v,k)=>v+(b[k]-v)*f));
+}
+function paletteColors(pal,n,pingpong,reverse){
+  const out=[],m=pal.colors.length;
+  const cols=reverse&&pal.type==='cycle'?pal.colors.slice().reverse():pal.colors;
+  for(let i=0;i<n;i++){
+    if(pal.type==='cycle'){
+      let k=i%m;
+      if(pingpong&&m>1){const period=2*(m-1),r=i%period;k=r<m?r:period-r;}
+      out.push(cols[k]);
+    }else{
+      let t=n>1?i/(n-1):0;
+      if(pingpong)t=t<=.5?t*2:(1-t)*2;
+      if(reverse)t=1-t;
+      out.push(lerpStops(pal.colors,t));
+    }
+  }
+  return out;
+}
+
+// ---- 選択範囲まわり ----
+function getRange(){
+  let s=src.selectionStart,e=src.selectionEnd;
+  if(s===e){s=0;e=src.value.length;}
+  return [s,e];
+}
+function replaceRange(s,e,text){
+  history.push(src.value);
+  if(history.length>50)history.shift();
+  const v=src.value;
+  src.value=v.slice(0,s)+text+v.slice(e);
+  src.setSelectionRange(s,s+text.length);
+  update();
+}
+const isVisible=t=>t.type==='ch'&&!/\s/.test(t.raw);
+
+function placeCursor(pos){
+  src.focus();
+  src.setSelectionRange(pos,pos);
+  requestAnimationFrame(()=>src.setSelectionRange(pos,pos));
+}
+
+function wrap(tag){
+  const s=src.selectionStart,e=src.selectionEnd,v=src.value;
+  const open='['+tag+']',close='[/'+tag+']';
+  // 同じボタンをもう一度押したら取り消す
+  if(s===e){
+    if(v.slice(s-open.length,s)===open&&v.slice(s,s+close.length)===close){
+      history.push(v);
+      src.value=v.slice(0,s-open.length)+v.slice(s+close.length);
+      update();placeCursor(s-open.length);toast('取り消したよ');
+      return;
+    }
+  }else{
+    const sel=v.slice(s,e);
+    if(v.slice(s-open.length,s)===open&&v.slice(e,e+close.length)===close){
+      replaceRange(s-open.length,e+close.length,sel);toast('取り消したよ');return;
+    }
+    if(new RegExp('\\[/?'+tag+'\\]','i').test(sel)){
+      replaceRange(s,e,sel.replace(new RegExp('\\[/?'+tag+'\\]','gi'),''));toast('取り消したよ');return;
+    }
+  }
+  if(s===e){
+    // 選択なし：カーソル位置に [TAG][/TAG] を出して、その間にカーソルを置く
+    history.push(v);
+    if(history.length>50)history.shift();
+    src.value=v.slice(0,s)+open+close+v.slice(s);
+    update();
+    placeCursor(s+open.length);
+    return;
+  }
+  replaceRange(s,e,open+v.slice(s,e)+close);
+}
+
+function exitTag(){
+  const v=src.value,pos=src.selectionEnd;
+  const m=/\[\/(?:U|S|SUB|SUP)\]/i.exec(v.slice(pos));
+  if(!m){toast('移動するタグがないよ');return;}
+  placeCursor(pos+m.index+m[0].length);
+}
+
+function paint(colorsFn){
+  const [s,e]=getRange();
+  const sel=src.value.slice(s,e).replace(COLOR_RE,'');
+  if(!sel){toast('先に文字を入力してね');return;}
+  const toks=tokenize(sel);
+  const n=toks.filter(isVisible).length;
+  if(!n){toast('色を付ける文字がないよ');return;}
+  const cols=colorsFn(n);
+  let i=0,out='';
+  for(const t of toks){
+    if(isVisible(t))out+=colorTag(cols[i++])+t.raw;
+    else out+=t.raw;
+  }
+  replaceRange(s,e,out);
+}
+
+function applyPalette(){
+  const pal=PALETTES.find(p=>p.id===curPal);
+  const pp=document.getElementById('pingpong').checked;
+  const rv=document.getElementById('reverse').checked;
+  paint(n=>paletteColors(pal,n,pp,rv));
+}
+function singleColor(){
+  const hex=document.getElementById('col').value.replace('#','');
+  paint(n=>Array(n).fill(hex));
+}
+
+const SMALLCAPS={a:'\u{1D00}',b:'\u{299}',c:'\u{1D04}',d:'\u{1D05}',e:'\u{1D07}',f:'\u{A730}',g:'\u{262}',h:'\u{29C}',i:'\u{26A}',j:'\u{1D0A}',k:'\u{1D0B}',l:'\u{29F}',m:'\u{1D0D}',n:'\u{274}',o:'\u{1D0F}',p:'\u{1D18}',q:'\u{1EB}',r:'\u{280}',s:'\u{A731}',t:'\u{1D1B}',u:'\u{1D1C}',v:'\u{1D20}',w:'\u{1D21}',y:'\u{28F}',z:'\u{1D22}'};
+
+// この端末でその文字が表示できるか（四角などの「無い文字」と同じ見た目なら不可）
+function canRender(ch){
+  try{
+    const c=document.createElement('canvas');c.width=c.height=32;
+    const x=c.getContext('2d');x.font='24px sans-serif';x.textBaseline='top';
+    const draw=t=>{x.clearRect(0,0,32,32);x.fillText(t,2,2);return x.getImageData(0,0,32,32).data.join();};
+    return draw(ch)!==draw('\u{10FFFF}');
+  }catch(_){return true;}
+}
+
+function convertChars(fn,emptyMsg,rev){
+  const [s,e]=getRange();
+  const sel=src.value.slice(s,e);
+  if(!sel){toast('先に文字を入力してね');return;}
+  const toks=tokenize(sel);
+  let n1=0,n2=0;
+  for(const t of toks){
+    if(t.type!=='ch')continue;
+    if(fn(t.raw))n1++;else if(rev(t.raw))n2++;
+  }
+  // 変換できる文字が無く、変換済みの文字だけ → 元に戻す
+  if(n1===0&&n2>0){
+    replaceRange(s,e,toks.map(t=>t.type==='ch'?(rev(t.raw)||t.raw):t.raw).join(''));
+    toast('元に戻したよ');return;
+  }
+  if(!n1){toast(emptyMsg);return;}
+  let out='';const bad=new Set();
+  for(const t of toks){
+    if(t.type==='ch'){
+      const m=fn(t.raw);
+      if(m){out+=m;if(!canRender(m))bad.add(m);}else out+=t.raw;
+    }else out+=t.raw;
+  }
+  replaceRange(s,e,out);
+  if(bad.size)toast('この端末では見えない文字: '+Array.from(bad).join(' '));
+}
+const reverseMap=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[v,k]));
+const SMALLCAPS_REV=reverseMap(SMALLCAPS);
+function smallCaps(){convertChars(c=>SMALLCAPS[c.toLowerCase()],'変換できる英字がないよ',c=>SMALLCAPS_REV[c]);}
+
+// 上付き文字（ᴵ ᴸᵒᵛᵉ のような、ふつうの文字として入力できる小さい文字）
+const SUP_LOWER=Object.fromEntries(Object.entries({a:0x1D43,b:0x1D47,c:0x1D9C,d:0x1D48,e:0x1D49,f:0x1DA0,g:0x1D4D,h:0x2B0,i:0x2071,j:0x2B2,k:0x1D4F,l:0x2E1,m:0x1D50,n:0x207F,o:0x1D52,p:0x1D56,r:0x2B3,s:0x2E2,t:0x1D57,u:0x1D58,v:0x1D5B,w:0x2B7,x:0x2E3,y:0x2B8,z:0x1DBB}).map(([k,v])=>[k,String.fromCodePoint(v)]));
+const SUP_UPPER=Object.fromEntries(Object.entries({A:0x1D2C,B:0x1D2E,D:0x1D30,E:0x1D31,G:0x1D33,H:0x1D34,I:0x1D35,J:0x1D36,K:0x1D37,L:0x1D38,M:0x1D39,N:0x1D3A,O:0x1D3C,P:0x1D3E,R:0x1D3F,T:0x1D40,U:0x1D41,V:0x2C7D,W:0x1D42}).map(([k,v])=>[k,String.fromCodePoint(v)]));
+const SUP_OTHER=Object.fromEntries(Object.entries({'0':0x2070,'1':0xB9,'2':0xB2,'3':0xB3,'4':0x2074,'5':0x2075,'6':0x2076,'7':0x2077,'8':0x2078,'9':0x2079,'+':0x207A,'-':0x207B,'=':0x207C,'(':0x207D,')':0x207E}).map(([k,v])=>[k,String.fromCodePoint(v)]));
+const SUP_REV=Object.assign({},reverseMap(SUP_LOWER),reverseMap(SUP_UPPER),reverseMap(SUP_OTHER));
+function superChar(c){
+  // 大文字は専用文字があればそれを使い、無ければ小文字の上付きで代用（C,F,S,X,Y,Z）
+  return SUP_UPPER[c]||SUP_LOWER[c.toLowerCase()]||SUP_OTHER[c];
+}
+function superscript(){convertChars(superChar,'変換できる文字がないよ',c=>SUP_REV[c]);}
+
+function wave(){
+  const [s,e]=getRange();
+  const raw=src.value.slice(s,e);
+  if(!raw){toast('先に文字を入力してね');return;}
+  if(/\[\/?(?:SUB|SUP)\]/i.test(raw)){ // もう付いていたら取り消す
+    replaceRange(s,e,raw.replace(/\[\/?(?:SUB|SUP)\]/gi,''));toast('取り消したよ');return;
+  }
+  const sel=raw;
+  const pat=['SUP',null,'SUB',null];
+  let i=0,out='';
+  for(const t of tokenize(sel)){
+    if(isVisible(t)){
+      const p=pat[i++%pat.length];
+      out+=p?'['+p+']'+t.raw+'[/'+p+']':t.raw;
+    }else out+=t.raw;
+  }
+  replaceRange(s,e,out);
+}
+
+// ---- プレビュー ----
+function esc(c){return c==='&'?'&amp;':c==='<'?'&lt;':c==='>'?'&gt;':c;}
+function render(){
+  const flags={U:0,S:0,SUB:0,SUP:0};
+  let color=null,html='';
+  for(const t of tokenize(src.value)){
+    if(t.type==='tag'){flags[t.name]=t.close?0:1;}
+    else if(t.type==='color'){color='#'+t.hex;}
+    else{
+      if(t.raw==='\n'){html+='<br>';continue;}
+      const st=[];
+      const deco=[flags.U?'underline':'',flags.S?'line-through':''].filter(Boolean).join(' ');
+      if(deco)st.push('text-decoration:'+deco);
+      if(flags.SUP)st.push('vertical-align:super;font-size:.65em');
+      if(flags.SUB)st.push('vertical-align:sub;font-size:.65em');
+      if(color)st.push('color:'+color);
+      html+=st.length?'<span style="'+st.join(';')+'">'+esc(t.raw)+'</span>':esc(t.raw);
+    }
+  }
+  preview.innerHTML=html||'<span style="color:#888">ここに結果が出ます</span>';
+}
+function update(){
+  render();
+  const plain=tokenize(src.value).filter(t=>t.type==='ch').length;
+  countEl.textContent='見える文字：'+plain+'　／　コピーされる長さ：'+src.value.length;
+}
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),1600);
+}
+
+// ---- パレットボタン生成 ----
+function buildPalettes(){
+  const box={cycle:document.getElementById('palCycle'),smooth:document.getElementById('palSmooth')};
+  for(const p of PALETTES){
+    const b=document.createElement('button');
+    b.className='pal'+(p.id===curPal?' sel':'');
+    b.textContent=p.name;
+    b.dataset.id=p.id;
+    b.style.background='linear-gradient(90deg,'+p.colors.map(c=>'#'+c).join(',')+')';
+    b.addEventListener('click',()=>{
+      curPal=p.id;
+      document.querySelectorAll('button.pal').forEach(x=>x.classList.toggle('sel',x.dataset.id===curPal));
+    });
+    box[p.type].appendChild(b);
+  }
+}
+
+document.querySelectorAll('[data-wrap]').forEach(b=>b.addEventListener('click',()=>wrap(b.dataset.wrap)));
+document.getElementById('waveBtn').addEventListener('click',wave);
+document.getElementById('exitBtn').addEventListener('click',exitTag);
+document.getElementById('smallcapsBtn').addEventListener('click',smallCaps);
+document.getElementById('superBtn').addEventListener('click',superscript);
+document.getElementById('paintBtn').addEventListener('click',applyPalette);
+document.getElementById('colBtn').addEventListener('click',singleColor);
+document.getElementById('undo').addEventListener('click',()=>{
+  if(!history.length){toast('戻せるものがないよ');return;}
+  src.value=history.pop();update();
+});
+document.getElementById('strip').addEventListener('click',()=>{
+  const [s,e]=getRange();
+  const sel=src.value.slice(s,e);
+  replaceRange(s,e,sel.replace(COLOR_RE,'').replace(/\[\/?(?:U|S|SUB|SUP)\]/gi,''));
+});
+async function doCopy(){
+  const v=src.value;
+  if(!v){toast('コピーする文字がないよ');return;}
+  try{await navigator.clipboard.writeText(v);}
+  catch(_){src.select();document.execCommand('copy');}
+  toast('コピーしたよ！');
+}
+document.getElementById('copy').addEventListener('click',doCopy);
+document.getElementById('copy2').addEventListener('click',doCopy);
+src.addEventListener('input',update);
+buildPalettes();
+update();
+</script>
+</body>
+</html>
