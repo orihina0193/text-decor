@@ -33,12 +33,14 @@
   .stickyhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
   .stickyhead .label{margin:0}
   button.mini{flex:0 0 auto;min-width:0;padding:6px 12px;font-size:13px;background:var(--accent);color:#1b1b1b;border-color:var(--accent);font-weight:700}
+  .notice{font-size:12px;color:#f0c987;background:#3a3326;border:1px solid #5a4c30;border-radius:8px;padding:8px 10px;margin:0 0 12px;line-height:1.5}
   #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
   #toast.show{opacity:1}
 </style>
 </head>
 <body>
 <h1>ゲーム文字装飾ツール</h1>
+<div class="notice">⚠ ゲーム側の仕様変更で、使えなくなる装飾が出ることがあります。うまく表示されないときは、ゲーム内で確認してみてね。</div>
 
 <div class="card sticky">
   <div class="stickyhead">
