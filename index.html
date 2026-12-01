@@ -53,7 +53,10 @@
 <div class="card">
   <div class="label">① 文字を入力（装飾したい部分を選択。未選択なら全体）</div>
   <textarea id="src" placeholder="ここに文字を入力" spellcheck="false"></textarea>
-  <div class="count" id="count"></div>
+  <div class="row" style="margin-top:8px;align-items:center">
+    <button class="ghost" id="strip">🧹 装飾を全部消す</button>
+    <div class="count" id="count" style="margin:0 0 0 auto"></div>
+  </div>
 </div>
 
 <div class="card">
@@ -98,7 +101,6 @@
 
   <div class="row" style="margin-top:12px">
     <button class="ghost" id="undo">↩ 戻す</button>
-    <button class="ghost" id="strip">装飾を全部消す</button>
   </div>
 </div>
 
